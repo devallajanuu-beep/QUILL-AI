@@ -1,0 +1,6 @@
+{
+  "name": "QuillMark",
+  "description": "Automated assignment workbench that reads topics, passages, or uploaded worksheets to generate, solve, and grade multiple-choice and short-answer assignments for students and teachers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

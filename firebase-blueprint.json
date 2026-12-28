@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "Assignment": {
+      "title": "Assignment",
+      "description": "A teacher or student assignment containing generated or auto-solved multiple-choice and short-answer questions with answer keys and rubrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["generated", "solved"]
+        },
+        "sourceSummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "modelTier": {
+          "type": "string",
+          "enum": ["economy", "deep"]
+        },
+        "estimatedCostUsd": {
+          "type": "number"
+        },
+        "questionCount": {
+          "type": "integer"
+        },
+        "isShared": {
+          "type": "boolean"
+        },
+        "shareCode": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]*$"
+        },
+        "mcqs": {
+          "type": "array",
+          "description": "Up to 20 multiple-choice items with options, correctIndex, explanation, and points."
+        },
+        "shortAnswers": {
+          "type": "array",
+          "description": "Up to 15 short-answer items with prompt, sampleAnswer, rubric, and points."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "title",
+        "subject",
+        "gradeLevel",
+        "mode",
+        "sourceSummary",
+        "modelTier",
+        "estimatedCostUsd",
+        "questionCount",
+        "isShared",
+        "shareCode",
+        "mcqs",
+        "shortAnswers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedAssignment": {
+      "title": "SharedAssignment",
+      "description": "Answer-key-stripped public quiz snapshot keyed by share code so students can submit without reading private answer keys.",
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sourceSummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "mcqs": {
+          "type": "array",
+          "description": "Up to 20 multiple-choice prompts and options without correct answers."
+        },
+        "shortAnswers": {
+          "type": "array",
+          "description": "Up to 15 short-answer prompts without sample answers or rubrics."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "assignmentId",
+        "ownerId",
+        "teacherName",
+        "title",
+        "subject",
+        "gradeLevel",
+        "sourceSummary",
+        "isActive",
+        "mcqs",
+        "shortAnswers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "A student submission for an assignment, including answers and optional AI grading results.",
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareCode": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]*$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "graded"]
+        },
+        "mcqResponses": {
+          "type": "array",
+          "description": "Up to 20 selected option indexes aligned with question IDs."
+        },
+        "shortResponses": {
+          "type": "array",
+          "description": "Up to 15 student short-answer responses."
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "overallFeedback": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "itemGrades": {
+          "type": "array",
+          "description": "Up to 35 per-question grade records."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "assignmentId",
+        "shareCode",
+        "studentId",
+        "studentName",
+        "status",
+        "mcqResponses",
+        "shortResponses",
+        "totalScore",
+        "maxScore",
+        "overallFeedback",
+        "itemGrades",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Private teacher or student assignment library containing answer keys and rubrics."
+    },
+    "/assignments/{assignmentId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Student submissions and grading feedback linked to the parent assignment."
+    },
+    "/sharedAssignments/{shareCode}": {
+      "schema": { "$ref": "#/entities/SharedAssignment" },
+      "description": "Answer-key-stripped quiz snapshots accessed directly by exact share code."
+    }
+  }
+}

@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitive Helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidMcqArray(items) {
+      return items is list &&
+        items.size() <= 20 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasOnly(['id', 'prompt', 'options', 'correctIndex', 'explanation', 'points']) &&
+          isBoundedString(items[0].prompt, 1, 1000) &&
+          items[0].options is list &&
+          items[0].options.size() == 4
+        ));
+    }
+
+    function isValidSharedMcqArray(items) {
+      return items is list &&
+        items.size() <= 20 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasOnly(['id', 'prompt', 'options', 'points']) &&
+          isBoundedString(items[0].prompt, 1, 1000) &&
+          items[0].options is list &&
+          items[0].options.size() == 4
+        ));
+    }
+
+    function isValidShortArray(items) {
+      return items is list &&
+        items.size() <= 15 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasOnly(['id', 'prompt', 'sampleAnswer', 'rubric', 'points']) &&
+          isBoundedString(items[0].prompt, 1, 1000)
+        ));
+    }
+
+    function isValidSharedShortArray(items) {
+      return items is list &&
+        items.size() <= 15 &&
+        (items.size() == 0 || (
+          items[0] is map &&
+          items[0].keys().hasOnly(['id', 'prompt', 'points']) &&
+          isBoundedString(items[0].prompt, 1, 1000)
+        ));
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'title', 'subject', 'gradeLevel', 'mode',
+          'sourceSummary', 'modelTier', 'estimatedCostUsd', 'questionCount',
+          'isShared', 'shareCode', 'mcqs', 'shortAnswers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ownerName', 'title', 'subject', 'gradeLevel', 'mode',
+          'sourceSummary', 'modelTier', 'estimatedCostUsd', 'questionCount',
+          'isShared', 'shareCode', 'mcqs', 'shortAnswers', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.ownerName, 1, 100) &&
+        isBoundedString(data.title, 1, 160) &&
+        isBoundedString(data.subject, 1, 80) &&
+        isBoundedString(data.gradeLevel, 1, 60) &&
+        data.mode in ['generated', 'solved'] &&
+        isBoundedString(data.sourceSummary, 0, 1500) &&
+        data.modelTier in ['economy', 'deep'] &&
+        data.estimatedCostUsd is number && data.estimatedCostUsd >= 0 && data.estimatedCostUsd <= 10 &&
+        data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 35 &&
+        data.isShared is bool &&
+        data.shareCode is string && data.shareCode.size() <= 12 && data.shareCode.matches('^[A-Z0-9]*$') &&
+        isValidMcqArray(data.mcqs) &&
+        isValidShortArray(data.shortAnswers) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharedAssignment(data) {
+      return data.keys().hasAll([
+          'assignmentId', 'ownerId', 'teacherName', 'title', 'subject', 'gradeLevel',
+          'sourceSummary', 'isActive', 'mcqs', 'shortAnswers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'assignmentId', 'ownerId', 'teacherName', 'title', 'subject', 'gradeLevel',
+          'sourceSummary', 'isActive', 'mcqs', 'shortAnswers', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.assignmentId) &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.teacherName, 1, 100) &&
+        isBoundedString(data.title, 1, 160) &&
+        isBoundedString(data.subject, 1, 80) &&
+        isBoundedString(data.gradeLevel, 1, 60) &&
+        isBoundedString(data.sourceSummary, 0, 1500) &&
+        data.isActive is bool &&
+        isValidSharedMcqArray(data.mcqs) &&
+        isValidSharedShortArray(data.shortAnswers) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'assignmentId', 'shareCode', 'studentId', 'studentName', 'status',
+          'mcqResponses', 'shortResponses', 'totalScore', 'maxScore',
+          'overallFeedback', 'itemGrades', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'assignmentId', 'shareCode', 'studentId', 'studentName', 'status',
+          'mcqResponses', 'shortResponses', 'totalScore', 'maxScore',
+          'overallFeedback', 'itemGrades', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.assignmentId) &&
+        data.shareCode is string && data.shareCode.size() <= 12 && data.shareCode.matches('^[A-Z0-9]*$') &&
+        isValidId(data.studentId) &&
+        isBoundedString(data.studentName, 1, 100) &&
+        data.status in ['submitted', 'graded'] &&
+        data.mcqResponses is list && data.mcqResponses.size() <= 20 &&
+        (data.mcqResponses.size() == 0 || data.mcqResponses[0] is map) &&
+        data.shortResponses is list && data.shortResponses.size() <= 15 &&
+        (data.shortResponses.size() == 0 || data.shortResponses[0] is map) &&
+        data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 1000 &&
+        data.maxScore is number && data.maxScore >= 0 && data.maxScore <= 1000 &&
+        isBoundedString(data.overallFeedback, 0, 2000) &&
+        data.itemGrades is list && data.itemGrades.size() <= 35 &&
+        (data.itemGrades.size() == 0 || data.itemGrades[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---- Assignments (Private Owner Library with Answer Keys) ----
+    match /assignments/{assignmentId} {
+      allow get: if isSignedIn() && isValidId(assignmentId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified() &&
+        isValidId(assignmentId) &&
+        isValidAssignment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().isShared == false || (
+          isValidShareCode(incoming().shareCode) &&
+          existsAfter(/databases/$(database)/documents/sharedAssignments/$(incoming().shareCode))
+        ));
+
+      allow update: if isVerified() &&
+        isValidId(assignmentId) &&
+        isValidAssignment(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'gradeLevel', 'sourceSummary', 'mcqs', 'shortAnswers', 'questionCount', 'updatedAt'
+            ])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isShared', 'shareCode', 'updatedAt']) &&
+            (incoming().isShared == false || (
+              isValidShareCode(incoming().shareCode) &&
+              existsAfter(/databases/$(database)/documents/sharedAssignments/$(incoming().shareCode))
+            ))
+          )
+        );
+
+      allow delete: if isVerified() &&
+        isValidId(assignmentId) &&
+        existing().ownerId == request.auth.uid;
+
+      // ---- Submissions Subcollection ----
+      match /submissions/{submissionId} {
+        allow get: if isSignedIn() &&
+          isValidId(assignmentId) &&
+          isValidId(submissionId) && (
+            existing().studentId == request.auth.uid ||
+            get(/databases/$(database)/documents/assignments/$(assignmentId)).data.ownerId == request.auth.uid
+          );
+
+        allow list: if isSignedIn() && (
+          get(/databases/$(database)/documents/assignments/$(assignmentId)).data.ownerId == request.auth.uid ||
+          existing().studentId == request.auth.uid
+        );
+
+        allow create: if isVerified() &&
+          isValidId(assignmentId) &&
+          isValidId(submissionId) &&
+          isValidSubmission(incoming()) &&
+          incoming().assignmentId == assignmentId &&
+          incoming().studentId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            // Self-practice mode by the assignment owner
+            (
+              exists(/databases/$(database)/documents/assignments/$(assignmentId)) &&
+              get(/databases/$(database)/documents/assignments/$(assignmentId)).data.ownerId == request.auth.uid
+            ) || (
+              // Shared quiz submission by a student (must start ungraded at 0 score)
+              isValidShareCode(incoming().shareCode) &&
+              incoming().status == 'submitted' &&
+              incoming().totalScore == 0 &&
+              exists(/databases/$(database)/documents/sharedAssignments/$(incoming().shareCode)) &&
+              get(/databases/$(database)/documents/sharedAssignments/$(incoming().shareCode)).data.assignmentId == assignmentId &&
+              get(/databases/$(database)/documents/sharedAssignments/$(incoming().shareCode)).data.isActive == true
+            )
+          );
+
+        allow update: if isVerified() &&
+          isValidId(assignmentId) &&
+          isValidId(submissionId) &&
+          isValidSubmission(incoming()) &&
+          existing().status != 'graded' &&
+          incoming().assignmentId == existing().assignmentId &&
+          incoming().studentId == existing().studentId &&
+          incoming().shareCode == existing().shareCode &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          get(/databases/$(database)/documents/assignments/$(assignmentId)).data.ownerId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'totalScore', 'maxScore', 'overallFeedback', 'itemGrades', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isValidId(assignmentId) &&
+          isValidId(submissionId) &&
+          get(/databases/$(database)/documents/assignments/$(assignmentId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // ---- Shared Assignments (Answer-Key-Stripped Snapshots) ----
+    match /sharedAssignments/{shareCode} {
+      // Exact lookup only — no list scraping
+      allow get: if isSignedIn() && isValidShareCode(shareCode) && (
+        existing().isActive == true || existing().ownerId == request.auth.uid
+      );
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidShareCode(shareCode) &&
+        isValidSharedAssignment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/assignments/$(incoming().assignmentId));
+
+      allow update: if isVerified() &&
+        isValidShareCode(shareCode) &&
+        isValidSharedAssignment(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().assignmentId == existing().assignmentId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subject', 'gradeLevel', 'sourceSummary', 'isActive', 'mcqs', 'shortAnswers', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() &&
+        isValidShareCode(shareCode) &&
+        existing().ownerId == request.auth.uid;
+    }
+  }
+}
